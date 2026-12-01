@@ -36,7 +36,9 @@ public class SmtpEmailService implements EmailService {
 
     @Override
     public void sendAccountActivatedEmail(String email) {
-        send(email, "Account activated", "Your account is now active.");
+        String html = render("email/account-activated",
+                Map.of("loginUrl", frontendUrl + "/login"));
+        send(email, "Account activated", html);
     }
 
     @Override
