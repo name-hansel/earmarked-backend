@@ -43,13 +43,16 @@ public class SmtpEmailService implements EmailService {
 
     @Override
     public void sendForgotPasswordEmail(String email, String token) {
-        send(email, "Reset your password",
-                "Reset your password: " + frontendUrl + "/reset-password?token=" + token);
+        String html = render("email/forgot-password",
+                Map.of("resetUrl", frontendUrl + "/reset-password?token=" + token));
+        send(email, "Reset your password", html);
     }
 
     @Override
     public void sendResetPasswordEmail(String email) {
-        send(email, "Password changed", "Your password was reset successfully.");
+        String html = render("email/password-changed",
+                Map.of("loginUrl", frontendUrl + "/login"));
+        send(email, "Password changed", html);
     }
 
     private void send(String to, String subject, String html) {
