@@ -1,11 +1,17 @@
 package com.earmarked.authentication.service.email;
 
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+
+import java.util.Map;
 
 @Service
 @Profile("resend")
@@ -19,11 +25,13 @@ public class SmtpEmailService implements EmailService {
     private String frontendUrl;
 
     private final JavaMailSender mailSender;
+    private final SpringTemplateEngine templateEngine;
 
     @Override
     public void sendAccountActivationEmail(String email, String token) {
-        send(email, "Activate your account",
-                "Activate your account: " + frontendUrl + "/activate-account?token=" + token);
+        String html = render("email/account-activation",
+                Map.of("activationUrl", frontendUrl + "/activate-account?token=" + token));
+        send(email, "Activate your earmarked account", html);
     }
 
     @Override
@@ -42,13 +50,23 @@ public class SmtpEmailService implements EmailService {
         send(email, "Password changed", "Your password was reset successfully.");
     }
 
-    private void send(String to, String subject, String text) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(from);
-        message.setTo(to);
-        message.setSubject(subject);
-        message.setText(text);
+    private void send(String to, String subject, String html) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(html, true);
+            mailSender.send(message);
+        } catch (MessagingException e) {
+            throw new IllegalStateException("Failed to send email", e);
+        }
+    }
 
-        mailSender.send(message);
+    private String render(String template, Map<String, Object> variables) {
+        Context context = new Context();
+        context.setVariables(variables);
+        return templateEngine.process(template, context);
     }
 }
